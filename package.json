@@ -2,8 +2,8 @@
   "name": "bomba-brawl",
   "version": "1.0.0",
   "description": "Bomba Brawl — jogo tático com multiplayer Socket.io e editor de mapas",
-  "main": "server/server.js",
-  "scripts": { "start": "node server/server.js" },
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
   "dependencies": { "socket.io": "^4.7.5" },
   "engines": { "node": ">=18" },
   "license": "MIT"
