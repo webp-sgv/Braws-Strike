@@ -1,0 +1,50 @@
+// TESTE DE INTEGRAÇÃO DO MULTIPLAYER: servidor real (server/server.js) + socket.io MOCK + dois jogos (host e cliente) em contextos separados.
+// Uso: node tests/mp_test.js
+process.env.PORT = process.env.PORT || '34572';
+const Module = require('module'), mock = require('./mock-socketio'), orig = Module._load;
+Module._load = function (req) { if (req === 'socket.io') return mock; return orig.apply(this, arguments); };   // o servidor usa o mock
+require('../server/server.js');
+const { makeGame } = require('./harness');
+const tick = () => new Promise(r => setImmediate(r)), flush = async (n = 6) => { for (let i = 0; i < n; i++) await tick(); };
+let fails = 0; const ok = (n, c, extra) => { console.log((c ? 'OK    ' : 'FALHA ') + n + (extra !== undefined ? ' → ' + extra : '')); if (!c) fails++; };
+(async () => {
+  const H = makeGame('HOST', { io: () => mock.clientIO() }), C = makeGame('CLI', { io: () => mock.clientIO() });
+  H.g("netConnect('mock',()=>NET.sock.emit('lobby:create',{name:'Dono',ts:3,map:'dust2',mapData:rawMap('dust2')}),e=>console.log('erro',e))"); await flush();
+  const code = H.g('NET.lobby&&NET.lobby.code'); ok('sala criada', !!code && code.length == 4, code);
+  C.g("netConnect('mock',()=>NET.sock.emit('lobby:join',{name:'Amigo',code:'" + code + "'}))"); await flush();
+  ok('cliente entrou (2 jogadores)', H.g('NET.lobby.players.length') == 2 && C.g('NET.lobby&&NET.lobby.players.length') == 2);
+  C.g("NET.sock.emit('lobby:team',{team:1})"); await flush();
+  ok('time do cliente = T', H.g("NET.lobby.players.find(p=>p.id!==NET.myId).team") == 1);
+  H.g("NET.sock.emit('lobby:cfg',{ts:5,map:'dust2',mapData:rawMap('dust2')})"); await flush();
+  ok('tamanho 5x5 na sala', C.g('NET.lobby.ts') == 5);
+  H.g("NET.sock.emit('lobby:start')"); await flush();
+  ok('host em partida online (10 personagens)', H.g("NET.on&&NET.role=='host'&&ents.length") == 10, H.g('ents.length'));
+  ok('cliente em partida online', C.g("NET.on&&NET.role=='client'"));
+  const dt = 1 / 60;
+  const frames = async (n) => { for (let i = 0; i < n; i++) { H.tick(dt); C.tick(dt); H.g('update(' + dt + ');netTick(' + dt + ')'); C.g('clientStep(' + dt + ');netTick(' + dt + ')'); await tick(); } await flush(); };
+  await frames(30);
+  ok('cliente recebeu o 1º snapshot', C.g('NET.ready&&!!P'));
+  ok('mesmo número de entidades', C.g('ents.length') == H.g('ents.length'), C.g('ents.length') + '/' + H.g('ents.length'));
+  ok('cliente se reconhece e está no T', C.g('P.sid===NET.myId') && C.g('P.team') === 1);
+  ok('estado = buy nos dois', H.g('G.st') == 'buy' && C.g('G.st') == 'buy');
+  ok('dinheiro do cliente vindo do host', C.g('G.money') == 800, C.g('G.money'));
+  C.g("bi('p250')"); await frames(10);
+  ok('compra do cliente aplicada no host (P250)', H.g("ents.find(e=>e.sid&&e.sid!==NET.myId).inv.sec") == 'p250');
+  ok('cliente vê o inventário novo e o saldo', C.g('P.inv.sec') == 'p250' && C.g('G.money') == 500, C.g('G.money'));
+  H.g("go()"); await frames(120);
+  ok('rodada em andamento nos dois', H.g('G.st') == 'play' && C.g('G.st') == 'play');
+  const px0 = C.g('P.x'), py0 = C.g('P.y');
+  C.g("K.d=1;K.s=0;K.a=0;K.w=0"); await frames(90); const dd = Math.hypot(C.g('P.x') - px0, C.g('P.y') - py0);
+  ok('cliente se moveu (entrada → host → snapshot)', dd > 60, Math.round(dd));
+  C.g("K.d=0");
+  const am0 = H.g("ents.find(e=>e.sid&&e.sid!==NET.myId).am.p250");
+  C.g("M.down=1"); await frames(15); C.g("M.down=0"); await frames(10);
+  const am1 = H.g("ents.find(e=>e.sid&&e.sid!==NET.myId).am.p250");
+  ok('cliente atirou (pistola semi-auto: ~1 tiro)', am0 - am1 >= 1 && am0 - am1 <= 2, am0 + '→' + am1);
+  H.g("{const e=ents.find(x=>x.sid&&x.sid!==NET.myId);hurt(e,999,P)}"); await frames(15);
+  ok('cliente morto (espectador)', C.g('P.alive') === false);
+  C.g('draw()'); ok('draw() no cliente sem erro', true);
+  C.g("netLeave()"); await flush(); await frames(5);
+  ok('cliente saiu → vira bot no host', H.g("ents.filter(e=>e.hu).length") == 1);
+  console.log(fails ? ('\n' + fails + ' FALHA(S)') : '\nTUDO OK'); process.exit(fails ? 1 : 0);
+})().catch(e => { console.log('EXCEÇÃO', e.stack); process.exit(1); });

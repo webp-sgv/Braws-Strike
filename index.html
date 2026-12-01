@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!-- =====================================================================
+     BOMBA BRAWL — index.html (página do jogo)
+     Estrutura: CSS em css/jogo.css · mapas em maps/ · código em js/ (ordem importa!)
+     Para editar/criar mapas abra editor/index.html
+     ===================================================================== -->
+<html lang="pt-BR"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bomba Brawl</title>
+<link rel="stylesheet" href="css/jogo.css">
+</head><body>
+
+<!-- Área do jogo: o canvas (desenho) e o painel HTML (#ov) usado no menu de compra e telas finais -->
+<div id="w"><canvas id="c"></canvas><div id="ov"></div></div>
+
+<!-- Aviso para girar o celular -->
+<div id='rot'><div>Gire o celular para o modo paisagem<br><br><button class='go' onclick='rotHide()'>Jogar mesmo assim</button></div></div>
+
+
+<!-- 1) MAPAS: lista de arquivos, biblioteca de mapas e cada mapa listado em maps/manifest.js -->
+<script src="maps/manifest.js"></script>
+<script src="maps/mapcore.js"></script>
+<script>BB_MAP_FILES.forEach(function(f){document.write('<script src="maps/'+f+'.js"><\/script>')})</script>
+
+<!-- 2) JOGO: a ORDEM abaixo importa (cada arquivo usa o que foi definido nos anteriores) -->
+<script src="js/00-carregar-mapa.js"></script>               <!-- escolhe e normaliza o mapa (BB_MAP) -->
+<script src="js/01-config.js"></script>                      <!-- constantes, armas, itens, modos, estado global -->
+<script src="js/02-mapa.js"></script>                        <!-- paredes, colisão, linha de visão, câmera, applyMap() -->
+<script src="js/03-navegacao.js"></script>                   <!-- pathfinding dos bots -->
+<script src="js/04-texturas.js"></script>                    <!-- imagens do chão/paredes/subsolo -->
+<script src="js/05-decoracao.js"></script>                   <!-- árvores, toldos, barris, carros... (desenho) -->
+<script src="js/06-icones.js"></script>                      <!-- ícones das armas e itens (menu e chão) -->
+<script src="js/07-som.js"></script>                         <!-- áudio -->
+<script src="js/08-entidades.js"></script>                   <!-- personagens, spawn, armas, dano -->
+<script src="js/09-itens-drops.js"></script>                 <!-- armas e utilitários caídos no chão (pegar) -->
+<script src="js/10-granadas.js"></script>                    <!-- granadas, fumaça, fogo (lógica) -->
+<script src="js/11-ia-estrategia.js"></script>               <!-- IA de time -->
+<script src="js/12-ia-combate.js"></script>                  <!-- IA de combate -->
+<script src="js/13-rodada.js"></script>                      <!-- update() e fluxo da rodada -->
+<script src="js/14-compra.js"></script>                      <!-- menu de compra -->
+<script src="js/15-entrada.js"></script>                     <!-- teclado, mouse, toque -->
+<script src="js/16-render-personagens.js"></script>          <!-- desenho dos personagens -->
+<script src="js/17-render-efeitos.js"></script>              <!-- granadas, fumaça, fogo, mira -->
+<script src="js/18-render-mundo.js"></script>                <!-- draw() de cada frame -->
+<script src="js/19-hud.js"></script>                         <!-- minimapa, HUD CS2, HUD de celular -->
+<script src="js/20-radio-espectador.js"></script>            <!-- modo espectador + rádio -->
+<script src="js/21-multiplayer.js"></script>                 <!-- multiplayer online (Socket.io) -->
+<script src="js/22-menu.js"></script>                        <!-- menu de modos de jogo e lobby -->
+<script src="js/23-main.js"></script>                        <!-- inicialização e loop (deve ser o ÚLTIMO) -->
+</body></html>

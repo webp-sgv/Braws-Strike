@@ -1,0 +1,117 @@
+/* ===== ESTILOS DO JOGO (css/jogo.css) =====
+   Layout geral, menu de compra (HTML sobre o canvas) e versão para celular. */
+/* Base: respeita as áreas seguras do celular (notch) */
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+/* Página inteira: fundo escuro e fonte padrão; sem rolagem (jogo ocupa a tela) */
+html,body{margin:0;height:100%;background:#16212d;font-family:'Trebuchet MS',Verdana,sans-serif;color:#fff;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center}
+/* #w = caixa do jogo. Mantém a proporção 16:10 e cabe na janela (usa o menor lado) */
+#w{position:relative;width:min(100vw,calc(100vh*1.6),calc(100dvh*1.6));font-size:clamp(9px,1.6vw,16px);touch-action:none}
+/* O canvas do jogo (o cursor padrão some: o jogo desenha a própria mira) */
+canvas{display:block;width:100%;aspect-ratio:960/600;cursor:none;border:.25em solid #0d1620;box-sizing:border-box;border-radius:.6em}
+/* #ov = painel HTML sobre o jogo (menu de compra e tela final) */
+#ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;background:rgba(8,10,12,.8);border-radius:.6em;font-family:'Arial Narrow',Arial,sans-serif}
+/* Variante do painel quando é o menu de compra */
+#ov.buy{display:block;text-align:left;color:#e5e5e5}
+/* Painel centralizado (tela de vitória/derrota) e títulos */
+.pn{padding:1em}
+h1{font:900 3em Impact,'Arial Black',sans-serif;margin:0;text-shadow:0 .08em 0 #0d1620}
+.sub{opacity:.85}
+/* Botão grande laranja (Jogar de novo / Jogar mesmo assim) */
+.go{font:900 1.5em Impact,'Arial Black',sans-serif;color:#0d1620;background:#f59e0b;border:.15em solid #0d1620;border-radius:.6em;padding:.3em 1.4em;box-shadow:0 .2em 0 #0d1620;cursor:pointer}
+/* ----- MENU DE COMPRA (estilo CS2) ----- */
+/* .bm = caixa principal, .bh = cabeçalho (dinheiro + tempo) */
+.bm{position:absolute;left:1.5%;top:11%;width:67%}
+.bh{display:flex;justify-content:space-between;align-items:center;background:rgba(24,27,29,.92);padding:.45em 1em;font-size:1.25em}
+.mo{color:#f2b632;font-weight:700;font-size:1.2em}
+/* 5 colunas: Equipamento, Pistolas, Mid-Tier, Rifles, Granadas */
+.cols{display:grid;grid-template-columns:repeat(5,1fr);gap:.4em;background:rgba(14,16,18,.75);padding:.5em;margin-top:.3em}
+.col h3{margin:.2em .2em .5em;font-size:1.1em;font-weight:600;color:#e5e5e5}
+.col h3 b{opacity:.5;margin-right:.6em}
+/* .it = cartão de cada item (.no = sem dinheiro, .ow = já comprado) */
+.it{display:block;width:100%;margin:0 0 .4em;padding:.3em .5em;background:linear-gradient(#2d3032,#202325);border:1px solid #3b3e40;color:#f2b632;font:inherit;font-size:.85em;text-align:left;cursor:pointer;position:relative;min-height:4.3em}
+.it:hover{border-color:#fff}
+.it .k{position:absolute;left:.4em;top:.2em;color:#9ca3a6}
+.it .nm{display:block;text-align:right;color:#c9ccce;font-size:.9em}
+.it svg{display:block;width:58%;height:1.7em;margin:.15em auto;fill:currentColor}
+.it .pr{display:block;text-align:right;font-weight:700}
+.it.no{color:#585d60;cursor:not-allowed}
+.it.ow{border-color:#fff;color:#fff}
+/* Colunas apagadas quando você escolheu uma pela tecla numérica */
+.col.dim .it{opacity:.45}
+/* Painel "Seu equipamento" à direita */
+.side{position:absolute;right:2.5%;top:14%;width:26%;background:rgba(14,16,18,.7);padding:.8em 1em;font-size:1.05em}
+.side h3{margin:0 0 .5em;color:#f2b632}
+.side p{display:flex;justify-content:space-between;gap:.5em;margin:.3em 0;border-bottom:1px solid #2c2f31;padding-bottom:.25em}
+.side small{opacity:.65;display:block;margin-top:.8em}
+/* Dinheiro grande no canto inferior esquerdo */
+.mL{position:absolute;left:2.5%;bottom:3%;font:900 2.4em Impact,'Arial Black',sans-serif;color:#f2b632}
+/* Rodapé com Recomprar / Compra auto / Começar */
+.ft{position:absolute;left:30%;bottom:3.5%;display:flex;gap:1.4em}
+.ft button{background:none;border:0;color:#f2b632;font:inherit;font-size:1.05em;cursor:pointer;text-transform:uppercase}
+/* Contorno visível ao navegar com teclado */
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* Evita selecionar texto/arrastar no celular */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+/* Aviso para girar o celular (só aparece em retrato) */
+#rot{position:fixed;inset:0;z-index:9;display:none;align-items:center;justify-content:center;text-align:center;background:rgba(8,10,12,.94);font:700 18px Arial,sans-serif;padding:1em}
+@media (orientation:portrait) and (max-width:700px){#rot{display:flex}}
+/* ----- MENU DE COMPRA NO CELULAR (classe .m no painel) ----- */
+/* Abas e resumo do equipamento (escondidos no PC) */
+.tabs,.chips{display:none}
+.tb{flex:1;padding:.6em .2em;background:#2a2d2f;color:#ddd;border:1px solid #3b3e40;font:inherit;font-size:.8em;cursor:pointer}
+.tb.on{background:#f2b632;color:#111;font-weight:700}
+/* Modo celular: fonte maior, uma coluna por vez (aba), botões grandes */
+#ov.m{font-size:1.4em}
+#ov.m .bm{left:1%;top:2%;width:98%}
+#ov.m .bh{font-size:1.05em}
+#ov.m .cols{display:block;padding:.3em}
+#ov.m .col{display:none}
+#ov.m .col.sel{display:grid;grid-template-columns:repeat(5,1fr);gap:.4em}
+#ov.m .col h3{display:none}
+#ov.m .it{min-height:5.2em;margin:0;font-size:.8em;padding:.4em .45em}
+#ov.m .side,#ov.m .mL{display:none}
+#ov.m .tabs{display:flex;gap:.25em;margin:.3em 0}
+#ov.m .chips{display:flex;flex-wrap:wrap;gap:.2em .9em;font-size:.72em;padding:.3em .6em;background:rgba(14,16,18,.7);margin-bottom:.3em}
+#ov.m .ft{left:0;right:0;bottom:2%;justify-content:center;gap:.7em}
+#ov.m .ft button{background:#f2b632;color:#111;border-radius:.5em;padding:.55em 1em;font-weight:700;text-transform:none}
+
+/* Seletor de mapa (canto superior direito da janela) */
+#mapsel{position:fixed;top:4px;right:4px;z-index:5;font:12px Arial,sans-serif;background:rgba(13,22,32,.8);color:#fff;border:1px solid #3b3e40;border-radius:6px;padding:3px 6px;opacity:.65}
+#mapsel:hover{opacity:1}
+
+/* ----- ÍCONES DE ARMA no menu de compra (imagens geradas por js/06-icones.js) ----- */
+.it img.ic{display:block;width:72%;height:auto;margin:.1em auto;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+.it.no img.ic{filter:grayscale(1) brightness(.55) opacity(.7)}
+.it.ow img.ic{filter:drop-shadow(0 0 3px rgba(255,255,255,.55)) brightness(1.15)}
+#ov.m .it img.ic{width:80%}
+
+/* ----- MENU DE MODOS DE JOGO E LOBBY (js/22-menu.js) ----- */
+#ov.menu{display:flex!important;align-items:center;justify-content:center;text-align:center;overflow:auto;background:rgba(8,10,14,.93);font-family:'Trebuchet MS',Verdana,sans-serif}
+.mm{width:min(94%,46em);padding:1em}
+.mm h1{font-size:3.2em;color:#fff;letter-spacing:.04em}
+.mm .sub{opacity:.85;margin:.2em 0 .8em}
+.mm .err{color:#ff8a80;background:rgba(255,80,80,.12);padding:.4em .8em;border-radius:.5em}
+.mm .hint{font-size:.85em;opacity:.7;margin:.8em 0}
+.mm .hint a{color:#f2b632}
+.mm code{background:#1c2630;padding:.1em .4em;border-radius:.3em}
+.mapr{margin:.4em 0 .8em}
+.mm select,.mm input{font:inherit;color:#fff;background:#202a35;border:1px solid #3b4856;border-radius:.4em;padding:.4em .6em}
+.modes{display:grid;gap:.6em}
+.mode{display:flex;flex-direction:column;gap:.25em;text-align:left;background:linear-gradient(#2b3744,#1f2833);color:#fff;border:.15em solid #0d1620;border-radius:.7em;padding:.8em 1em;cursor:pointer;box-shadow:0 .25em 0 #0d1620;font:inherit}
+.mode b{font-size:1.3em;color:#f2b632}
+.mode span{opacity:.85;font-size:.9em}
+.mode:hover{border-color:#f2b632}
+.mode.on{background:linear-gradient(#27465f,#1b3347)}
+.form{display:grid;gap:.5em;margin:.6em auto;max-width:28em;text-align:left}
+.form label{display:grid;gap:.2em;color:#9fb0c3}
+.form .row2{display:flex;gap:.5em}.form .row2 input{flex:1;text-transform:uppercase;text-align:center;letter-spacing:.2em}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:.6em;margin:.6em 0}
+.team{background:rgba(255,255,255,.05);border-radius:.6em;padding:.6em;border-top:.3em solid}
+.team.ct{border-color:#3b82f6}.team.t{border-color:#f59e0b}
+.team h3{margin:.1em 0 .4em;font-size:1em}
+.team ul{list-style:none;margin:0 0 .5em;padding:0;min-height:5em;text-align:left}
+.team li{padding:.2em .4em;border-radius:.3em;background:rgba(255,255,255,.06);margin:.15em 0}
+.team li.me{background:rgba(242,182,50,.25);font-weight:700}
+.team li.empty{opacity:.4}
+.bt{font:inherit;color:#0d1620;background:#e8d9ae;border:.18em solid #0d1620;border-radius:.6em;padding:.45em .9em;box-shadow:0 .2em 0 #0d1620;cursor:pointer;font-weight:700}
